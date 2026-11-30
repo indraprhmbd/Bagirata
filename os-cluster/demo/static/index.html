@@ -72,20 +72,6 @@
       </div>
     </div>
 
-    <div class="bus-pool-box">
-      <div class="bus-pool-header">
-        <span class="bus-pool-title">Pool Koneksi Bus Bersama</span>
-        <span class="bus-pool-val" id="busPoolVal">0 / 30 slot aktif (0%)</span>
-      </div>
-      <div class="bus-pool-track">
-        <div class="bus-pool-fill" id="busPoolFill"></div>
-      </div>
-      <div class="bus-pool-meta">
-        <span id="busActiveJobs">0 job berjalan bersamaan</span>
-        <span id="busStatus">Kapasitas tersedia (langsung kirim tanpa antre)</span>
-      </div>
-    </div>
-
     <div class="progress-wrap" id="progressWrap">
       <div class="progress-head">
         <span class="num" id="pCount">0 / 0</span>
@@ -94,6 +80,24 @@
       </div>
       <div class="bar" id="pBar"><i id="pFill"></i></div>
       <div class="progress-note" id="pNote" aria-live="polite"></div>
+
+      <div class="client-tally" id="clientTally">
+        <div class="tally-card">
+          <div class="tally-head"><span>Server 1</span><span class="tally-pct" id="t1Pct">0%</span></div>
+          <div class="tally-val" id="t1Val">0 req</div>
+          <div class="tally-track"><i id="t1Fill" style="width:0%"></i></div>
+        </div>
+        <div class="tally-card">
+          <div class="tally-head"><span>Server 2</span><span class="tally-pct" id="t2Pct">0%</span></div>
+          <div class="tally-val" id="t2Val">0 req</div>
+          <div class="tally-track"><i id="t2Fill" style="width:0%"></i></div>
+        </div>
+        <div class="tally-card">
+          <div class="tally-head"><span>Server 3</span><span class="tally-pct" id="t3Pct">0%</span></div>
+          <div class="tally-val" id="t3Val">0 req</div>
+          <div class="tally-track"><i id="t3Fill" style="width:0%"></i></div>
+        </div>
+      </div>
     </div>
   </section>
 
