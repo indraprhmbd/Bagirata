@@ -5,6 +5,11 @@
   var codeExpires = 0;
   var lastPayload = 0;
   var refs = [];
+  var currentCode = "";
+  var codeHidden = false;
+  try {
+    codeHidden = localStorage.getItem("bagirata_hide_code") === "1";
+  } catch (e) {}
 
   function $(id) { return document.getElementById(id); }
 
@@ -113,8 +118,45 @@
     document.body.style.overflow = "";
   }
 
+  function renderCodeDisplay() {
+    var codeEl = $("code");
+    var btn = $("toggleCode");
+    var iconEye = $("iconEye");
+    var iconEyeOff = $("iconEyeOff");
+    if (!codeEl) return;
+
+    if (codeHidden) {
+      codeEl.textContent = "••••••";
+      codeEl.setAttribute("aria-label", "Kode disembunyikan");
+      if (btn) {
+        btn.title = "Tampilkan kode";
+        btn.setAttribute("aria-label", "Tampilkan kode");
+      }
+      if (iconEye) iconEye.style.display = "";
+      if (iconEyeOff) iconEyeOff.style.display = "none";
+    } else {
+      codeEl.textContent = currentCode || "------";
+      codeEl.removeAttribute("aria-label");
+      if (btn) {
+        btn.title = "Sembunyikan kode";
+        btn.setAttribute("aria-label", "Sembunyikan kode");
+      }
+      if (iconEye) iconEye.style.display = "none";
+      if (iconEyeOff) iconEyeOff.style.display = "";
+    }
+  }
+
+  function toggleCodeVisibility() {
+    codeHidden = !codeHidden;
+    try {
+      localStorage.setItem("bagirata_hide_code", codeHidden ? "1" : "0");
+    } catch (e) {}
+    renderCodeDisplay();
+  }
+
   function showCode(data) {
-    $("code").textContent = data.code;
+    currentCode = data.code || "";
+    renderCodeDisplay();
     codeExpires = Date.now() + (data.expires_in || 0) * 1000;
     drawQr(data.demo_url || "https://demo.go4.my.id");
     tickCode();
@@ -341,6 +383,12 @@
       closeQrModal();
     }
   });
+
+  var toggleCodeBtn = $("toggleCode");
+  if (toggleCodeBtn) {
+    toggleCodeBtn.addEventListener("click", toggleCodeVisibility);
+  }
+  renderCodeDisplay();
 
   buildServers();
   loadCode(false);
