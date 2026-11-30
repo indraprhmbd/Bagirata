@@ -227,20 +227,14 @@
       $("pFill").style.width = pct.toFixed(1) + "%";
       $("pBar").className = "bar" + (job.fail > 0 ? " fail" : "");
 
-      var stateText = {
-        queued: "antrean kluster",
-        running: "kluster berjalan",
-        done: "selesai",
-        canceled: "dihentikan",
-        timeout: "melewati batas",
-        failed: "gagal"
-      }[job.state] || job.state;
-      $("pState").textContent = stateText;
-      $("pMeta").textContent = "p95 " + (job.p95 || 0) + " ms";
+      $("pState").textContent = job.state === "running" ? "kluster (" + Math.round(pct) + "%)" : job.state;
+      $("pState").className = "state-badge active";
 
-      var parts = ["Beban kluster aktif: " + fmt(job.sent) + " req"];
+      var parts = ["Beban kluster: " + fmt(job.sent) + " req"];
       if (job.rate) parts.push(fmt(job.rate) + " req/s");
-      $("pNote").textContent = parts.join(", ");
+      if (job.p95) parts.push("p95 " + job.p95 + "ms");
+      $("pNote").textContent = parts.join(" · ");
+      if ($("pMeta")) $("pMeta").textContent = "";
     }
   }
 
@@ -381,10 +375,11 @@
     wrap.className = "progress-wrap show";
     $("pFill").style.width = "0%";
     $("pBar").className = "bar";
-    $("pState").textContent = "menghubungkan...";
+    $("pState").textContent = "berjalan";
+    $("pState").className = "state-badge active";
     $("pCount").textContent = "0 / " + fmt(targetCount);
-    $("pMeta").textContent = "p95 - ms";
-    $("pNote").textContent = "Mengirim " + fmt(targetCount) + " request via fetch asinkronus...";
+    if ($("pMeta")) $("pMeta").textContent = "";
+    $("pNote").textContent = "Menghubungkan ke cluster...";
 
     $("t1Val").textContent = "0 req";
     $("t1Pct").textContent = "0%";
@@ -422,11 +417,14 @@
       var pct = Math.min(100, Math.round((completed / targetCount) * 100));
       $("pFill").style.width = pct + "%";
       $("pBar").className = "bar" + (failCount > 0 ? " fail" : "");
-      $("pCount").textContent = fmt(completed) + " / " + fmt(targetCount) + " (" + pct + "%)";
+      $("pCount").textContent = fmt(completed) + " / " + fmt(targetCount);
+      $("pState").textContent = "berjalan " + pct + "%";
+      $("pState").className = "state-badge active";
 
       var p50 = percentile(latencies, 0.50);
       var p95 = percentile(latencies, 0.95);
-      $("pMeta").textContent = "p50: " + p50 + "ms · p95: " + p95 + "ms · " + inFlight + " aktif";
+      $("pNote").textContent = "p50 " + p50 + "ms · p95 " + p95 + "ms · " + inFlight + " aktif";
+      if ($("pMeta")) $("pMeta").textContent = "";
 
       var totalServ = (s1 + s2 + s3) || 1;
       var p1 = Math.round((s1 / totalServ) * 100);
@@ -459,27 +457,29 @@
       var actualRate = Math.round(completed / Math.max(parseFloat(totalElapsed), 0.05));
       var p95 = percentile(latencies, 0.95);
 
+      $("pCount").textContent = fmt(completed) + " / " + fmt(targetCount);
+      $("pState").textContent = reason || "selesai";
+      $("pState").className = "state-badge " + (failCount > 0 ? "bad" : "good");
+      if (!reason || reason === "selesai") {
+        $("pFill").style.width = "100%";
+      }
+
       var notes = [];
       notes.push(fmt(okCount) + " sukses");
       if (failCount > 0) {
         var failText = fmt(failCount) + " gagal";
         var sub = [];
         if (fail5xx > 0) sub.push(fail5xx + " 5xx");
-        if (failNet > 0) sub.push(failNet + " jaringan");
+        if (failNet > 0) sub.push(failNet + " net");
         if (sub.length) failText += " (" + sub.join(", ") + ")";
         notes.push(failText);
-      } else {
-        notes.push("0 gagal");
       }
-      notes.push(totalElapsed + " detik (" + fmt(actualRate) + " req/s)");
-      notes.push("p95: " + p95 + " ms");
-      if (reason) notes.push(reason);
+      notes.push(totalElapsed + "s (" + fmt(actualRate) + " req/s)");
+      notes.push("p95 " + p95 + "ms");
+      if (reason && reason !== "selesai") notes.push(reason);
 
-      $("pNote").textContent = notes.join(", ");
-      $("pState").textContent = reason || "selesai";
-      if (!reason || reason === "selesai") {
-        $("pFill").style.width = "100%";
-      }
+      $("pNote").textContent = notes.join(" · ");
+      if ($("pMeta")) $("pMeta").textContent = "";
     }
 
     function launchOne() {

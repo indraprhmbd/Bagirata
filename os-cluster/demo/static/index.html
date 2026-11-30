@@ -50,10 +50,10 @@
         <span class="field-hint">Pilih opsi cepat (pills) atau atur manual</span>
       </div>
       <div class="pace-pills" id="pacePills">
-        <button class="btn pill" data-pace="50" type="button" aria-pressed="false">50 /s <small>santai</small></button>
-        <button class="btn pill" data-pace="100" type="button" aria-pressed="false">100 /s <small>sedang</small></button>
-        <button class="btn pill" data-pace="200" type="button" aria-pressed="true">200 /s <small>cepat</small></button>
-        <button class="btn pill" data-pace="400" type="button" aria-pressed="false">400 /s <small>maksimal</small></button>
+        <button class="btn pill" data-pace="50" type="button" aria-pressed="false">50 /s</button>
+        <button class="btn pill" data-pace="100" type="button" aria-pressed="false">100 /s</button>
+        <button class="btn pill" data-pace="200" type="button" aria-pressed="true">200 /s</button>
+        <button class="btn pill" data-pace="400" type="button" aria-pressed="false">400 /s</button>
       </div>
     </div>
 
@@ -75,8 +75,8 @@
     <div class="progress-wrap" id="progressWrap">
       <div class="progress-head">
         <span class="num" id="pCount">0 / 0</span>
-        <span id="pState">menunggu</span>
-        <span class="meta" id="pMeta">p95 - ms</span>
+        <span class="state-badge" id="pState">menunggu</span>
+        <span id="pMeta" hidden></span>
       </div>
       <div class="bar" id="pBar"><i id="pFill"></i></div>
       <div class="progress-note" id="pNote" aria-live="polite"></div>
