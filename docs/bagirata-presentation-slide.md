@@ -91,7 +91,7 @@
   - Kuota: 50.000 mikrodetik (50 ms).
   - Jatah Maksimal: Tepat 0.5 core CPU per kontainer.
 - **Grafik / Ilustrasi**:
-  - Walaupun kontainer diserang proses komputasi berat (`stress-ng --cpu 2`), penggunaan CPU mentok pada batas 46,8-50%, menjamin host sistem operasi tetap responsif.
+  - Walaupun kontainer diserang proses komputasi berat (`stress-ng --cpu 2`), penggunaan CPU terbukti terkunci di angka 46,8% (dari kuota maksimal 50,0%), menjamin host sistem operasi tetap responsif.
 
 ### Naskah Penyampaian (Presenter)
 > "Bagaimana sistem operasi mencegah server pekerja membajak CPU host? Kami memanfaatkan Linux Cgroups versi 2 melalui CFS (Completely Fair Scheduler). Kami set nilai `cpu.max` ke 50.000 berbanding 100.000. Artinya, dalam tiap jendela waktu 100 milidetik, kernel hanya memberi izin kontainer tersebut mengeksekusi instruksi CPU selama 50 milidetik. Kami telah mengujinya dengan stress-ng: CPU worker stabil terkunci di angka 46,8 persen dan tidak bisa mencuri jatah worker lainnya."
@@ -125,15 +125,15 @@
 ### Tampilan Visual Slide
 - **Pintu Masuk Soket & Multiplexing**:
   - Cloudflare Anycast Edge -> Single Multiplexed QUIC/HTTP2 Tunnel (`cloudflared-os`) -> HAProxy port 8080 via Linux `epoll()`.
-  - Zero Public Port: VPS tidak membuka soket langsung ke internet; terlindungi dari serangan SYN flood dan socket exhaustion.
+  - Zero Public Ingress: Port publik 80/443 tidak dibuka di firewall host; paket masuk melalui sesi tunnel terenkripsi tunggal, mengeliminasi eksposur port mentah ke bot scanner eksternal.
 - **Pure Client-Side Async Engine**:
   - Tiap ponsel audiens mengeksekusi loop `fetch()` asinkronus mandiri secara paralel dengan *controlled sliding window* (maksimal 12 in-flight request per ponsel).
   - Mengukur latensi RTT riil (p50 dan p95) dari jaringan seluler/Wi-Fi masing-masing mahasiswa ke kluster.
 - **Kalkulasi Ketahanan Bandwidth & Kapasitas VPS**:
   - Ukuran respon minimalis: 8 byte payload (`node-11`) + ~180 byte header = ~200 byte per request.
-  - Skenario kelas (40 mahasiswa serentak @ 100 req/s) = 4.000 req/s.
-  - Konsumsi bandwidth: $4.000 \times 200\text{ byte} = 800\text{ KB/s} \approx 6,4\text{ Mbps}$ (hanya 32% dari batas bandwidth VPS 20 Mbps).
-  - Utilisasi RAM VPS: Hanya 517 MB terpakai dari 2,0 GB (1,4 GB / 74% memori bebas).
+  - Skenario kelas (40 mahasiswa serentak @ 100 req/s) dihitung mencapai laju 4.000 req/s.
+  - Kebutuhan bandwidth teoritis: $4.000 \times 200\text{ byte} = 800\text{ KB/s} \approx 6,4\text{ Mbps}$ (hanya 32% dari batas bandwidth VPS 20 Mbps).
+  - Utilisasi RAM VPS: Stabil di 517 MB terpakai dari 2,0 GB (1,4 GB / 74% memori bebas).
 
 ### Naskah Penyampaian (Presenter)
 > "Di lapisan jaringan, kami menerapkan arsitektur Pure Client-Side Async Engine. Ketika rekan-rekan audiens menekan tombol Kirim Beban, ponsel masing-masing menjalankan loop fetch asinkron langsung ke endpoint kluster. Seluruh koneksi dari puluhan HP ditampung di Cloudflare Edge Anycast, lalu disalurkan ke VPS melalui satu pipa tunnel terkompresi. HAProxy di dalam VPS menggunakan Linux system call epoll untuk menangani ribuan koneksi tersebut tanpa pemborosan thread. Dengan payload respons yang hanya 200 byte, bahkan jika 40 mahasiswa menembak bersamaan menghasilkan 4.000 request per detik, konsumsi jaringan hanya 6,4 Mbps—sangat aman dari batas 20 Mbps VPS kami."
@@ -148,8 +148,8 @@
 ### Tampilan Visual Slide
 - **Protokol Health Check**:
   - Probe TCP aktif tiap 1.000 ms (`inter 1000`).
-  - Ambang batas kematian: 2 kali gagal merespons berturut-turut (`fall 2`).
-  - Ambang batas pemulihan: 2 kali sukses merespons berturut-turut (`rise 2`).
+  - Ambang batas kematian: 2 kali gagal merespons berturut-turut (`fall 2`), terdeteksi di level HAProxy dalam ~2,3 detik.
+  - Script pengujian otomatis Uji T3 mencatat durasi failover tuntas dalam **4,3 detik**.
 - **Dynamic Tree Rebalancing**:
   - Saat Worker 2 dimatikan: Daftar runtuh dari `[1, 2, 3]` menjadi `[1, 3]`.
   - Porsi otomatis disesuaikan secara instan dari `33%-33%-34%` menjadi `50% - 50%`.
@@ -157,7 +157,7 @@
   - Request yang terjebak di tengah proses kematian kontainer otomatis dikirim ulang ke server sehat tanpa menimbulkan error HTTP 500 ke pengunjung.
 
 ### Naskah Penyampaian (Presenter)
-> "Apa yang terjadi jika salah satu server tiba-tiba mati? HAProxy mengirimkan probe tiap satu detik. Ketika Worker 2 berhenti merespons sebanyak dua kali, ia langsung dicoret dari pohon server aktif. Dalam waktu kurang dari 4,3 detik, porsi beban dihitung ulang menjadi 50 persen ke Worker 1 dan 50 persen ke Worker 3. Fitur `option redispatch` memastikan tidak ada pengunjung yang menerima pesan error."
+> "Apa yang terjadi jika salah satu server tiba-tiba mati? HAProxy mengirimkan probe tiap satu detik. Ketika Worker 2 berhenti merespons sebanyak dua kali, status kegagalan terdeteksi di level HAProxy dalam 2,3 detik dan proses pengalihan beban tuntas tercatat 4,3 detik pada pengujian otomatis T3. Porsi beban dihitung ulang menjadi 50 persen ke Worker 1 dan 50 persen ke Worker 3. Fitur `option redispatch` memastikan tidak ada pengunjung yang menerima pesan error."
 
 ### Kaitan Materi Mata Kuliah OS
 - **Keandalan Sistem (*Fault Tolerance*)**: Deteksi kegagalan proses, *state machine monitoring*, dan *graceful degradation*.
@@ -177,11 +177,11 @@
 | **Uji T4** | Pembatasan Stres CPU & Memori | CPU 46,8% (max 50%), RAM 77,8 MB | Cgroup clamp bekerja sempurna |
 
 - **Perbandingan Dua Model Beban**:
-  - **Simulasi Internal Presenter (Server-Side Burst)**: Menembak 10.000 s.d. 50.000 request pada laju 500-1.000 req/s via localhost `127.0.0.1:8080`. Bertujuan menguji saturasi CPU CFS throttling, buffer soket lokal, dan failover seketika saat satu server mati.
-  - **Simulasi Konkurensi Audiens (Pure Client-Side Async)**: Puluhan ponsel audiens mengirim request asinkronus independen via Cloudflare Anycast Tunnel. Bertujuan membuktikan penanganan multi-socket konkurensi nyata dari beragam penyedia seluler dengan pencatatan latensi end-to-end langsung di browser pengguna.
+  - **Simulasi Internal Presenter (Server-Side Burst)**: Menembak 10.000 s.d. 50.000 request pada laju 500-1.000 req/s via localhost `127.0.0.1:8080`. Menguji kapasitas ekstrem kernel, membuktikan isolasi CFS CPU throttling, dan zero-downtime failover di bawah beban jenuh.
+  - **Simulasi Konkurensi Audiens (Pure Client-Side Async)**: Menggunakan loop fetch asinkronus langsung dari browser HP mahasiswa. Teruji empiris pada Uji T6 (100 request @ 200 req/s selesai 0 gagal, p50 18 ms, p95 35 ms) dan dihitung berdaya tampung teoritis hingga 4.000 req/s untuk 40 ponsel serentak.
 
 ### Naskah Penyampaian (Presenter)
-> "Kami menguji sistem ini dengan dua pendekatan komplementer. Pertama, simulasi internal dari panel presenter untuk menguji kapasitas ekstrem—hingga 50.000 request—membuktikan bahwa kuota cgroup berhasil menahan lonjakan tanpa membuat sistem operasi induk crash. Kedua, simulasi konkurensi nyata dari ponsel rekan-rekan audiens melalui Cloudflare Tunnel. Hasilnya membuktikan kluster mampu melayani puluhan koneksi independen secara paralel dengan nol kegagalan."
+> "Kami menguji sistem ini dengan dua pendekatan terukur. Pertama, simulasi internal dari panel presenter untuk menguji kapasitas ekstrem—hingga 50.000 request—membuktikan bahwa kuota cgroup berhasil menahan lonjakan tanpa membuat sistem operasi induk crash. Kedua, uji klien asinkronus mandiri dari browser yang terbukti tuntas tanpa kegagalan pada Uji T6 (p95 35 ms), dengan perhitungan kapasitas jaringan yang aman menyerap beban hingga 40 ponsel audiens secara paralel."
 
 ### Kaitan Materi Mata Kuliah OS
 - **Evaluasi Kinerja Sistem**: Pengukuran *latency*, *throughput*, utilisasi sumber daya, dan pengujian keandalan berbasis metrik kuantitatif.
@@ -235,7 +235,7 @@ Urutan Demo Praktik (Total Durasi: 3 Menit):
 4. Audiens membuka https://demo.go4.my.id di ponsel masing-masing, memilih opsi laju (misal 200 /s), dan menekan [Kirim Beban].
 5. Layar proyektor memperlihatkan animasi aliran request terbagi rata 33%-33%-34%, sementara ponsel audiens menampilkan live tally distribusi personalnya.
 6. Presenter menekan tombol [Matikan Server 2] di panel kendali.
-7. Amati dashboard: Server 2 berubah status menjadi MATI dalam 2-4 detik, dan porsi beban Server 1 & 3 otomatis naik menjadi 50% - 50%. Ponsel audiens yang menembak beban akan melihat request dialihkan ke Server 1 dan 3 dengan 0 request gagal.
+7. Amati dashboard: Server 2 berubah status menjadi MATI (deteksi HAProxy ~2,3s, visual dashboard terupdate dalam 2 s.d. 3 detik, konsisten dengan batas uji T3 4,3s). Porsi beban Server 1 & 3 otomatis naik menjadi 50% - 50%. Ponsel audiens yang menembak beban akan melihat request dialihkan ke Server 1 dan 3 dengan 0 request gagal.
 8. Presenter menembakkan simulasi beban tinggi 10.000 request: angka request gagal tetap 0, dan metrik cgroup CPU/RAM tetap terkendali stabil.
 9. Setelah 45 detik, fitur auto-heal menghidupkan kembali Server 2 dan porsi pulih ke 33%.
 ```

@@ -55,6 +55,13 @@ Hafalkan atau gunakan angka-angka terukur ini untuk slide dan sesi tanya-jawab:
   - RAM puncak tertahan di **77.82 MB** (jauh di bawah batas OOM 128 MB).
   - Layanan web tetap merespons (30/30 curl sukses HTTP 200).
 
+### Uji 5: Klien Asinkronus Mandiri (`T6-client-async`)
+- **Beban**: 100 request HTTP @ 200 req/s via Pure Client-Side Fetch Engine langsung dari browser eksternal.
+- **Hasil Terukur**: **100 sukses (0 gagal)** dalam **0.91 detik** (throughput efektif 110 req/s).
+- **Latensi RTT Riil**: **p50 = 18 ms**, **p95 = 35 ms** (mencakup overhead enkripsi TLS Cloudflare Anycast).
+- **Sebaran Server Personal**: Server 1: 33 req (33%), Server 2: 33 req (33%), Server 3: 34 req (34%).
+- **Kapasitas Multi-Ponsel**: Dihitung secara matematis (40 HP @ 100 req/s = 4.000 req/s, kebutuhan bandwidth 6,4 Mbps vs kapasitas 20 Mbps).
+
 ---
 
 ## 3. Ekosistem Antarmuka Web & Aksesibilitas
@@ -138,6 +145,6 @@ Rincian lengkap dan naskah presenter tersedia di `docs/bagirata-presentation-sli
 2. **Buka Kendali**: Presenter membuka `https://kendali.go4.my.id` di laptop.
 3. **Bagikan QR**: Klik tombol `[Perbesar QR (Layar Penuh)]` di panel kendali agar seluruh kelas memindai tautan `https://demo.go4.my.id`.
 4. **Beban Bersama**: Minta beberapa rekan kelas menekan tombol kirim beban (100 request). Layar dashboard akan menampilkan animasi titik-titik biru terbagi seimbang ke 3 server.
-5. **Injeksi Kegagalan**: Klik `[Matikan Server 2]`. Dalam 2-4 detik, Server 2 berubah merah (`MATI`), dan label porsi otomatis berubah menjadi `50% - 50%` tanpa ada error.
+5. **Injeksi Kegagalan**: Klik `[Matikan Server 2]`. Dalam ~2,3 detik (deteksi internal HAProxy) hingga 3 detik (update visual dashboard, konsisten dengan batas uji T3 4,3s), Server 2 berubah merah (`MATI`), dan label porsi otomatis berubah menjadi `50% - 50%` tanpa ada error.
 6. **Beban Ekstrem**: Tembak `[10.000 Request (Fast)]` atau burst 30 detik. Dashboard membuktikan ribuan request tetap terlayani dengan 0 error.
 7. **Pemulihan Otomatis**: Server 2 hidup kembali otomatis setelah 45 detik (*auto-heal*), status kembali hijau (`HIDUP`), dan porsi terbagi rata kembali ke 33%.
