@@ -209,16 +209,22 @@
   }
 
   // ---------------------------------------------------------- job (from server SSE)
+  var serverJobDoneTimer = null;
+
   function renderJob(job, queue) {
     // If client is running their own job, do not overwrite progress
     if (clientRunning) return;
 
     var wrap = $("progressWrap");
-    if (!job) {
+    if (!job || !wrap) {
       return;
     }
     // Only display server job if active
     if (job.state === "running" || job.state === "queued") {
+      if (serverJobDoneTimer) {
+        clearTimeout(serverJobDoneTimer);
+        serverJobDoneTimer = null;
+      }
       wrap.className = "progress-wrap show";
       var count = job.count || 0;
       var sent = job.sent || 0;
@@ -235,6 +241,28 @@
       if (job.p95) parts.push("p95 " + job.p95 + "ms");
       $("pNote").textContent = parts.join(" · ");
       if ($("pMeta")) $("pMeta").textContent = "";
+    } else if (job.state === "done" && wrap.classList.contains("show")) {
+      var count = job.count || 0;
+      var sent = job.sent || count;
+      $("pCount").textContent = fmt(sent) + " / " + fmt(count);
+      $("pFill").style.width = "100%";
+      $("pBar").className = "bar" + (job.fail > 0 ? " fail" : "");
+      $("pState").textContent = "selesai";
+      $("pState").className = "state-badge " + (job.fail > 0 ? "bad" : "good");
+
+      var parts = [fmt(job.ok || sent) + " sukses"];
+      if (job.fail > 0) parts.push(fmt(job.fail) + " gagal");
+      if (job.elapsed) parts.push(job.elapsed + "s");
+      if (job.rate) parts.push(fmt(job.rate) + " req/s");
+      if (job.p95) parts.push("p95 " + job.p95 + "ms");
+      $("pNote").textContent = parts.join(" · ");
+
+      if (!serverJobDoneTimer) {
+        serverJobDoneTimer = setTimeout(function () {
+          if (!clientRunning) wrap.className = "progress-wrap";
+          serverJobDoneTimer = null;
+        }, 10000);
+      }
     }
   }
 
