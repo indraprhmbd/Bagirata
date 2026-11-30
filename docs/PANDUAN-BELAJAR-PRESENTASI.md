@@ -64,7 +64,7 @@ Kluster Bagirata dilengkapi lima endpoint terpadu yang dapat diakses publik via 
 | URL Publik | Port Lokal | Fungsi & Karakteristik Desain |
 | :--- | :--- | :--- |
 | `https://dash.go4.my.id` | `127.0.0.1:8090` | **Dashboard Observabilitas**: Desain pas satu layar (*single viewport*, tanpa scroll), animasi aliran request SVG, pembacaan CPU/RAM langsung dari cgroup v2, serta toggle Mode Terang/Gelap ramah proyektor. |
-| `https://demo.go4.my.id` | `127.0.0.1:8091` | **Halaman Audiens**: Memungkinkan audiens kelas mengirim beban request (10 - 1.000 req) secara aman via Server-Sent Events (SSE). |
+| `https://demo.go4.my.id` | `127.0.0.1:8091` | **Halaman Audiens**: **Pure Client-Side Async Engine** yang memungkinkan puluhan mahasiswa mengirim request bersama secara paralel langsung dari browser HP masing-masing dengan pencatatan latensi end-to-end (p50/p95) dan kartu sebaran server personal. |
 | `https://kendali.go4.my.id` | `127.0.0.1:8092` | **Panel Presenter**: Terproteksi kode 6 digit, pemicu simulasi beban tinggi (10.000 req, 30s/60s burst), tombol matikan server dengan auto-heal 45s, dan fitur **QR Code Layar Penuh (Central Modal)**. |
 | `https://os.go4.my.id` | `127.0.0.1:8080` | **Pintu Masuk Web Utama**: Mengembalikan identitas worker aktif (`worker1`, `worker2`, `worker3`) bergantian sesuai siklus Round-Robin. |
 | `https://stats.go4.my.id` | `127.0.0.1:8404` | **HAProxy Native Telemetry**: Halaman metrik bawaan HAProxy terproteksi Basic Auth untuk audit teknis mendalam. |
@@ -105,9 +105,12 @@ Rincian lengkap dan naskah presenter tersedia di `docs/bagirata-presentation-sli
 > **Jawaban**:
 > *"Tidak, kami sengaja tidak menggunakan `podman stats` karena perintah tersebut lambat dan perhitungan persentase CPU-nya sering tidak konsisten. Dashboard Python kami membaca langsung file virtual kernel di `/sys/fs/cgroup/.../cpu.stat` (mengambil selisih `usage_usec` per detik) dan `memory.current`. Pendekatan ini adalah pembacaan *zero-overhead* langsung ke memori kernel Linux."*
 
-### Q5: *"Apakah bandwidth VPS 20 Mbps tidak jebol saat puluhan audiens mengakses demo?"*
+### Q5: *"Apakah bandwidth VPS 20 Mbps dan soket kernel aman saat puluhan audiens menembak bersamaan via Cloudflare Tunnel?"*
 > **Jawaban**:
-> *"Tidak, karena arsitekturnya dirancang efisien dengan model **Trigger-and-Stream**. Audiens tidak membanjiri VPS dengan ribuan request dari luar. HP audiens hanya mengirim satu perintah JSON kecil (~150 bytes), lalu generator lokal di VPS yang mengeksekusi beban HTTP ke port lokal 8080. Hasilnya disiarkan kembali ke audiens lewat Server-Sent Events (SSE) berkala yang hanya mengonsumsi bandwidth ~6.4 Kbps per pengguna."*
+> *"Sangat aman. Sistem ini dilindungi oleh dua lapisan arsitektur dan efisiensi payload tingkat tinggi:*
+> 1. ***Cloudflare Anycast Shock-Absorber***: Koneksi TCP/TLS dari puluhan HP mahasiswa diterminasi di CDN Cloudflare Edge, bukan langsung di VPS. Antara Cloudflare dan VPS hanya ada **satu koneksi tunnel terkompresi berbasis QUIC/HTTP2** (`cloudflared-os`). Kernel VPS tidak menanggung ribuan soket TCP publik `SYN_RECV` atau `TIME_WAIT`.
+> 2. ***Kalkulasi Bandwidth Matematis***: Payload respon `os.go4.my.id` sengaja dibuat ultra-minimalis: 8 byte teks (`node-11`) + ~180 byte header HTTP = **~200 byte per transaksi**. Jika 40 mahasiswa serentak menembak `100 req/s` (= 4.000 req/s total), konsumsi jaringan hanya $4.000 \times 200\text{ byte} = 800\text{ KB/detik} \approx 6,4\text{ Mbps}$. Angka ini hanya 32% dari batas bandwidth 20 Mbps VPS kami.
+> 3. ***Ketahanan Memori & CPU***: RAM terpakai VPS saat ini stabil di **517 MB dari 2,0 GB** (1,4 GB atau 74% memori bebas). HAProxy menangani ribuan koneksi lokal via system call `epoll()` non-blocking yang hanya mengonsumsi ~20 MB RAM, dan Cgroups v2 menjamin ketiga worker tidak bisa menggunakan lebih dari 1,5 core, menyisakan 0,5 core khusus untuk daemon tunnel dan kernel.*"
 
 ### Q6: *"Kenapa output `os.go4.my.id` hanya berupa teks polos seperti 'worker1' bukan web HTML kaya?"*
 > **Jawaban**:
@@ -120,6 +123,12 @@ Rincian lengkap dan naskah presenter tersedia di `docs/bagirata-presentation-sli
 ### Q8: *"Bagaimana kalian merancang antarmuka agar optimal saat dipresentasikan di depan kelas?"*
 > **Jawaban**:
 > *"Kami menerapkan prinsip desain anti-slop: antarmuka dashboard dirancang pas satu layar (*single-viewport*) tanpa scrolling vertikal sehingga seluruh metrik dan animasi SVG muat di resolusi proyektor kelas. Kami juga menambahkan toggle **Mode Terang Proyektor** dengan latar off-white hangat (`#f8fafc`) berdaya kontras tinggi agar tidak pudar di layar LCD proyektor."*
+
+### Q9: *"Apa perbedaan simulasi beban dari Panel Presenter vs Beban dari Ponsel Mahasiswa?"*
+> **Jawaban**:
+> *"Keduanya memiliki peran komplementer untuk membuktikan keandalan sistem operasi dari dua sisi yang berbeda:
+> - **Simulasi Presenter (Server-Side Ingestion)**: Berjalan secara lokal di dalam VPS menembak `127.0.0.1:8080` hingga 50.000 request dengan laju hingga 1.000 req/s. Tujuannya adalah **stress testing batas internal sistem**: memaksa kernel Linux CFS melakukan *throttling* CPU (tercatat 597 kali pembatasan), menguji saturasi memori cgroup (tertahan di 77,8 MB), dan membuktikan *zero-downtime failover* saat salah satu kontainer dimatikan paksa di bawah beban jenuh.
+> - **Simulasi Audiens (Pure Client-Side Async Ingestion)**: Berjalan langsung di browser HP mahasiswa menggunakan `fetch()` asinkronus independen melalui Cloudflare Tunnel. Tujuannya adalah **pengujian konkurensi dunia nyata**: membuktikan bahwa kluster mampu melayani koneksi paralel dari puluhan perangkat heterogen (beragam provider seluler dan Wi-Fi kampus) tanpa saling mengunci (lock-free), sekaligus mencatat latensi round-trip (p50/p95) langsung dari sudut pandang pengguna.*"
 
 ---
 

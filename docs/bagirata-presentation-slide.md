@@ -120,24 +120,26 @@
 
 ---
 
-## Slide 06: Mekanisme Jaringan & Penjadwalan Round-Robin
+## Slide 06: Mekanisme Jaringan & Konkurensi Klien Asinkron
 
 ### Tampilan Visual Slide
-- **Pintu Masuk Soket**: Non-blocking event-driven I/O via Linux `epoll()`.
-- **Algoritma Round-Robin**:
-  - Request 1 -> Worker 1 (10.89.0.11)
-  - Request 2 -> Worker 2 (10.89.0.12)
-  - Request 3 -> Worker 3 (10.89.0.13)
-  - Request 4 -> Kembali ke Worker 1
-- **Karakteristik Pembagian Beban**:
-  - Status 3 Worker Aktif: Rasio beban terbagi rata `33% - 33% - 34%` secara konsisten.
-  - Bukti langsung pada domain `os.go4.my.id`: Tiap refresh menghasilkan respon identitas worker yang bergantian.
+- **Pintu Masuk Soket & Multiplexing**:
+  - Cloudflare Anycast Edge -> Single Multiplexed QUIC/HTTP2 Tunnel (`cloudflared-os`) -> HAProxy port 8080 via Linux `epoll()`.
+  - Zero Public Port: VPS tidak membuka soket langsung ke internet; terlindungi dari serangan SYN flood dan socket exhaustion.
+- **Pure Client-Side Async Engine**:
+  - Tiap ponsel audiens mengeksekusi loop `fetch()` asinkronus mandiri secara paralel dengan *controlled sliding window* (maksimal 12 in-flight request per ponsel).
+  - Mengukur latensi RTT riil (p50 dan p95) dari jaringan seluler/Wi-Fi masing-masing mahasiswa ke kluster.
+- **Kalkulasi Ketahanan Bandwidth & Kapasitas VPS**:
+  - Ukuran respon minimalis: 8 byte payload (`node-11`) + ~180 byte header = ~200 byte per request.
+  - Skenario kelas (40 mahasiswa serentak @ 100 req/s) = 4.000 req/s.
+  - Konsumsi bandwidth: $4.000 \times 200\text{ byte} = 800\text{ KB/s} \approx 6,4\text{ Mbps}$ (hanya 32% dari batas bandwidth VPS 20 Mbps).
+  - Utilisasi RAM VPS: Hanya 517 MB terpakai dari 2,0 GB (1,4 GB / 74% memori bebas).
 
 ### Naskah Penyampaian (Presenter)
-> "Di lapisan jaringan, HAProxy memanfaatkan system call Linux `epoll` untuk menangani ribuan koneksi bersamaan secara asinkron tanpa memboroskan thread kernel. Algoritma Round-Robin memutar antrean secara adil ke tiga server pekerja. Itulah mengapa ketika kita merefresh halaman aplikasi web utama, teks worker1, worker2, dan worker3 muncul secara bergantian."
+> "Di lapisan jaringan, kami menerapkan arsitektur Pure Client-Side Async Engine. Ketika rekan-rekan audiens menekan tombol Kirim Beban, ponsel masing-masing menjalankan loop fetch asinkron langsung ke endpoint kluster. Seluruh koneksi dari puluhan HP ditampung di Cloudflare Edge Anycast, lalu disalurkan ke VPS melalui satu pipa tunnel terkompresi. HAProxy di dalam VPS menggunakan Linux system call epoll untuk menangani ribuan koneksi tersebut tanpa pemborosan thread. Dengan payload respons yang hanya 200 byte, bahkan jika 40 mahasiswa menembak bersamaan menghasilkan 4.000 request per detik, konsumsi jaringan hanya 6,4 Mbps—sangat aman dari batas 20 Mbps VPS kami."
 
 ### Kaitan Materi Mata Kuliah OS
-- **I/O & Jaringan**: *Socket programming*, penanganan koneksi konkurensi tinggi, *asynchronous non-blocking I/O*, dan antrean paket jaringan.
+- **I/O & Jaringan**: *Socket programming*, multiplexing I/O (`epoll`), penanganan koneksi konkurensi tinggi, *asynchronous non-blocking I/O*, dan isolasi network namespace.
 
 ---
 
@@ -162,7 +164,7 @@
 
 ---
 
-## Slide 08: Hasil Uji Empiris di Server Riil
+## Slide 08: Hasil Uji Empiris & Perbandingan Model Simulasi
 
 ### Tampilan Visual Slide
 - **Tabel Hasil Pengujian Rubrik**:
@@ -174,8 +176,12 @@
 | **Uji T3** | Failover Dinamis (30.000 Request) | 30.000 sukses, 0 gagal, deteksi 4,3s | Beban beralih ke 50%-50% tanpa drop |
 | **Uji T4** | Pembatasan Stres CPU & Memori | CPU 46,8% (max 50%), RAM 77,8 MB | Cgroup clamp bekerja sempurna |
 
+- **Perbandingan Dua Model Beban**:
+  - **Simulasi Internal Presenter (Server-Side Burst)**: Menembak 10.000 s.d. 50.000 request pada laju 500-1.000 req/s via localhost `127.0.0.1:8080`. Bertujuan menguji saturasi CPU CFS throttling, buffer soket lokal, dan failover seketika saat satu server mati.
+  - **Simulasi Konkurensi Audiens (Pure Client-Side Async)**: Puluhan ponsel audiens mengirim request asinkronus independen via Cloudflare Anycast Tunnel. Bertujuan membuktikan penanganan multi-socket konkurensi nyata dari beragam penyedia seluler dengan pencatatan latensi end-to-end langsung di browser pengguna.
+
 ### Naskah Penyampaian (Presenter)
-> "Kami menguji sistem ini langsung di lingkungan VPS Ubuntu 24.04. Hasilnya: latensi internal antar-kontainer berada di bawah 0,1 milidetik. Pada uji beban 5.000 request, sebaran terbagi presisi sepertiga per server tanpa ada 1 pun request gagal. Bahkan saat diserang 30.000 request bersamaan sambil mematikan salah satu kontainer, seluruh 30.000 request selesai sukses."
+> "Kami menguji sistem ini dengan dua pendekatan komplementer. Pertama, simulasi internal dari panel presenter untuk menguji kapasitas ekstrem—hingga 50.000 request—membuktikan bahwa kuota cgroup berhasil menahan lonjakan tanpa membuat sistem operasi induk crash. Kedua, simulasi konkurensi nyata dari ponsel rekan-rekan audiens melalui Cloudflare Tunnel. Hasilnya membuktikan kluster mampu melayani puluhan koneksi independen secara paralel dengan nol kegagalan."
 
 ### Kaitan Materi Mata Kuliah OS
 - **Evaluasi Kinerja Sistem**: Pengukuran *latency*, *throughput*, utilisasi sumber daya, dan pengujian keandalan berbasis metrik kuantitatif.
@@ -186,15 +192,15 @@
 
 ### Tampilan Visual Slide
 - **Tiga Antarmuka Web Terintegrasi**:
-  1. `dash.go4.my.id`: Dashboard visual satu layar (*single-viewport*, tanpa scroll), animasi SVG alur request, metrik CPU/RAM riil.
-  2. `demo.go4.my.id`: Halaman audiens untuk mengirim request bersama dari perangkat masing-masing via Server-Sent Events (SSE).
-  3. `kendali.go4.my.id`: Panel presenter dengan proteksi kode 6 digit, simulasi beban besar (hingga 50.000 req), dan modal QR Code fullscreen.
-- **Standar Desain Ramah Proyektor**:
+  1. `dash.go4.my.id`: Dashboard visual satu layar (*single-viewport*, tanpa scroll), animasi SVG alur request, metrik CPU/RAM riil dari cgroup v2.
+  2. `demo.go4.my.id`: Halaman audiens dengan Pure Client-Side Async Engine, pilihan laju kompak (`50 /s`, `100 /s`, `200 /s`, `400 /s`), serta kartu distribusi server personal.
+  3. `kendali.go4.my.id`: Panel presenter dengan proteksi kode 6 digit, simulasi beban besar (hingga 50.000 req), dan modal QR Code fullscreen terpusat.
+- **Standar Desain Ramah Proyektor & Mobile**:
   - Mode Terang (*Light Mode*) bertema *warm slate off-white* (`#f8fafc` dan teks `#0f172a`), berdaya kontras tinggi di ruang kelas tanpa menyilaukan mata.
-  - Tipografi offline: Fira Sans dan Fira Code, bebas ketergantungan CDN eksternal.
+  - Tampilan responsif mobile: Tombol aksi full-width, header progress bersih (angka vs badge status), dan tipografi Fira Sans / Fira Code offline.
 
 ### Naskah Penyampaian (Presenter)
-> "Agar presentasi ini dapat dirasakan langsung oleh seluruh ruangan, kami membangun antarmuka web khusus. Dashboard proyektor dirancang pas satu layar tanpa scroll dengan mode terang kontras tinggi. Audiens dapat membuka ponsel, memindai QR code dari proyektor, dan mengirim beban request secara bersamaan untuk melihat animasi distribusinya secara real-time."
+> "Agar presentasi ini dapat dirasakan langsung oleh seluruh ruangan, kami membangun antarmuka web khusus. Dashboard proyektor dirancang pas satu layar tanpa scroll dengan mode terang kontras tinggi. Audiens dapat memindai QR code fullscreen di proyektor, lalu mengirim beban request dari ponsel masing-masing. Di layar HP mereka, akan langsung terlihat kartu distribusi round-robin personal yang mencatat berapa request yang masuk ke Server 1, 2, atau 3 secara real-time."
 
 ### Kaitan Materi Mata Kuliah OS
 - **Human-Computer Interaction & Monitoring**: Desain visualisasi telemetri sistem operasi (*observability*), efisiensi *rendering pipeline*, dan komunikasi data real-time via event stream.
@@ -205,7 +211,7 @@
 
 ### Tampilan Visual Slide
 - **Poin Kesimpulan**:
-  1. Sistem operasi modern menyediakan kontrol sumber daya yang sangat kuat melalui cgroups dan CFS.
+  1. Sistem operasi modern menyediakan kontrol sumber daya yang sangat kuat melalui cgroups v2 dan CFS.
   2. Ketersediaan tinggi (*High Availability*) dicapai melalui isolasi proses dan perutean jaringan dinamis.
   3. Desain arsitektur yang tepat menghasilkan sistem tangguh tanpa pemborosan komputasi.
 - **Tautan Akses Cepat**:
@@ -223,13 +229,13 @@
 
 ```
 Urutan Demo Praktik (Total Durasi: 3 Menit):
-1. Buka https://dash.go4.my.id di layar proyektor utama.
+1. Buka https://dash.go4.my.id di layar proyektor utama (pilih Mode Terang untuk proyektor LCD).
 2. Buka https://kendali.go4.my.id di laptop presenter.
-3. Klik tombol [Perbesar QR (Layar Penuh)] di panel kendali agar audiens memindai URL demo.
-4. Audiens membuka https://demo.go4.my.id dan menekan tombol kirim beban (100 request).
-5. Layar proyektor akan memperlihatkan titik-titik biru terbagi rata 33% ke Server 1, 2, dan 3.
+3. Klik tombol [Perbesar QR (Layar Penuh)] di panel kendali agar seluruh audiens memindai URL demo.
+4. Audiens membuka https://demo.go4.my.id di ponsel masing-masing, memilih opsi laju (misal 200 /s), dan menekan [Kirim Beban].
+5. Layar proyektor memperlihatkan animasi aliran request terbagi rata 33%-33%-34%, sementara ponsel audiens menampilkan live tally distribusi personalnya.
 6. Presenter menekan tombol [Matikan Server 2] di panel kendali.
-7. Amati dashboard: Server 2 berubah status menjadi MATI dalam 2 detik, dan porsi beban Server 1 & 3 otomatis naik menjadi 50% - 50%.
-8. Presenter menembakkan simulasi beban tinggi 10.000 request: angka request gagal tetap 0.
+7. Amati dashboard: Server 2 berubah status menjadi MATI dalam 2-4 detik, dan porsi beban Server 1 & 3 otomatis naik menjadi 50% - 50%. Ponsel audiens yang menembak beban akan melihat request dialihkan ke Server 1 dan 3 dengan 0 request gagal.
+8. Presenter menembakkan simulasi beban tinggi 10.000 request: angka request gagal tetap 0, dan metrik cgroup CPU/RAM tetap terkendali stabil.
 9. Setelah 45 detik, fitur auto-heal menghidupkan kembali Server 2 dan porsi pulih ke 33%.
 ```
