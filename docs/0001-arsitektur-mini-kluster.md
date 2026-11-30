@@ -101,7 +101,7 @@ Pemetaan peran panduan ke implementasi:
 - `balance roundrobin` untuk sebaran merata.
 - `option httpchk GET /` + `http-check expect status 200` sebagai heartbeat.
 - `default-server inter 1s fall 2 rise 2` agar deteksi mati sekitar 2 sampai 3 detik.
-- `retries 3` + `option redispatch` agar request yang menabrak node mati dialihkan.
+- `retries 3` + `option redispatch 1` + `retry-on all-retryable-errors` agar request yang menabrak atau sedang in-flight pada node mati otomatis dialihkan tanpa error 504.
 - Limit per node: 0,5 CPU dan 128 MB RAM.
 
 ## 6. Batasan yang diakui
