@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagirata · Kluster Load Balancing & Failover</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+  @font-face { font-family: "Fira Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/fira-sans-400.woff2") format("woff2"); }
+  @font-face { font-family: "Fira Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/fira-sans-500.woff2") format("woff2"); }
+  @font-face { font-family: "Fira Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/fira-sans-600.woff2") format("woff2"); }
+  @font-face { font-family: "Fira Code"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/fira-code-400.woff2") format("woff2"); }
+
+  :root {
+    --bg: #0a0c0f;
+    --panel: #101318;
+    --panel-2: #14181e;
+    --line: #242a33;
+    --line-2: #333b47;
+    --text: #e8ebf0;
+    --muted: #9aa4b2;
+    --up: #3fb950;
+    --down: #f85149;
+    --warn: #d29922;
+    --accent: #58a6ff;
+    --track: #1c222b;
+    --card-dead: #171013;
+    --mono: "Fira Code", ui-monospace, Consolas, monospace;
+    --sans: "Fira Sans", "Segoe UI", system-ui, sans-serif;
+  }
+
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel-2: #f1f5f9;
+    --line: #cbd5e1;
+    --line-2: #94a3b8;
+    --text: #0f172a;
+    --muted: #475569;
+    --up: #16a34a;
+    --down: #dc2626;
+    --warn: #d97706;
+    --accent: #2563eb;
+    --track: #e2e8f0;
+    --card-dead: #fef2f2;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text); overflow: hidden;
+    transition: background 160ms linear, color 160ms linear;
+  }
+  body {
+    font-family: var(--sans); font-size: 14px; line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    width: 100%; height: 100vh; max-width: 1720px; margin: 0 auto;
+    padding: 18px 24px 16px; display: flex; flex-direction: column;
+    justify-content: space-between;
+  }
+
+  header {
+    display: flex; align-items: flex-end; gap: 20px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.2px; margin: 0; line-height: 1.2; }
+  .subtitle { color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+  .live { margin-left: auto; text-align: right; flex-shrink: 0; }
+  .live-row { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+  .live .state { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .live .state.live-on { color: var(--up); }
+  .live .state.live-late { color: var(--warn); }
+  .live .state.live-off { color: var(--down); }
+  .live .clock { font-family: var(--mono); font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+
+  .theme-btn {
+    font-family: var(--sans); font-size: 11px; font-weight: 500;
+    padding: 3px 8px; border: 1px solid var(--line-2); background: var(--panel-2);
+    color: var(--text); cursor: pointer; border-radius: 3px;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .theme-btn:hover { border-color: var(--accent); }
+
+  .alert {
+    display: none; padding: 6px 12px; border: 1px solid var(--warn);
+    border-left-width: 3px; background: rgba(210,153,34,0.08); color: var(--warn);
+    font-size: 13px; margin-top: 8px; flex-shrink: 0;
+  }
+  .alert.show { display: block; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--line); flex-shrink: 0;
+    padding: 6px 0;
+  }
+  .stat { padding: 8px 16px 8px 0; }
+  .stat + .stat { border-left: 1px solid var(--line); padding-left: 20px; }
+  .stat .k { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .stat .v {
+    font-family: var(--mono); font-weight: 500; font-size: 34px; line-height: 1.15;
+    margin-top: 3px; font-variant-numeric: tabular-nums; letter-spacing: -0.5px;
+  }
+  .stat .v small { font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .stat .v.is-bad { color: var(--down); }
+
+  .main {
+    display: grid; grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px; margin: 12px 0 10px; flex: 1 1 0; min-height: 0;
+    align-items: stretch;
+  }
+  .stage {
+    border: 1px solid var(--line); background: var(--panel);
+    height: 100%; display: flex; align-items: center; justify-content: center;
+    padding: 6px; min-height: 0; overflow: hidden;
+  }
+  svg { display: block; width: 100%; height: 100%; max-height: 100%; }
+
+  .side {
+    border: 1px solid var(--line); background: var(--panel);
+    padding: 14px 16px 10px; display: flex; flex-direction: column;
+    min-height: 0; height: 100%;
+  }
+  .side h2 {
+    font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 500; margin: 0 0 8px; flex-shrink: 0;
+  }
+  .events {
+    list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line);
+    overflow-y: auto; flex: 1 1 auto; min-height: 0;
+  }
+  .events li {
+    display: grid; grid-template-columns: 58px 1fr; gap: 8px; padding: 8px 0;
+    border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.35;
+  }
+  .events time { font-family: var(--mono); font-size: 11px; color: var(--muted); padding-top: 2px; }
+  .events .ev-good { color: var(--up); }
+  .events .ev-bad { color: var(--down); }
+  .events .ev-info { color: var(--text); }
+  .empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+
+  .foot {
+    display: flex; gap: 20px 28px; flex-wrap: wrap; align-items: center;
+    padding-top: 10px; border-top: 1px solid var(--line);
+    font-size: 12.5px; color: var(--muted); flex-shrink: 0;
+  }
+  .foot .key { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { width: 8px; height: 8px; display: inline-block; }
+  .sw.up { background: var(--up); }
+  .sw.down { background: var(--down); }
+  .sw.dot { background: var(--accent); border-radius: 50%; }
+
+  @media (max-height: 720px) {
+    .wrap { padding: 10px 16px; }
+    h1 { font-size: 19px; }
+    .subtitle { display: none; }
+    .stat .v { font-size: 28px; }
+    .main { margin: 8px 0; }
+    .foot { font-size: 11.5px; padding-top: 6px; }
+  }
+
+  @media (max-width: 1080px) {
+    html, body { overflow: auto; height: auto; }
+    .wrap { height: auto; min-height: 100vh; }
+    .main { grid-template-columns: 1fr; height: auto; }
+    .stage { height: 440px; }
+    .side { height: 260px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Bagirata</h1>
+      <div class="subtitle">Kluster pembagi beban dan toleransi kegagalan berbasis kontrol kernel OS</div>
+    </div>
+    <div class="live">
+      <div class="live-row">
+        <button id="theme-btn" class="theme-btn" type="button" aria-label="Ganti mode terang/gelap">Terang</button>
+        <div class="state" id="live-state">menghubungkan</div>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="alert" id="alert" role="alert"></div>
+
+  <section class="stats" aria-label="Ringkasan">
+    <div class="stat">
+      <div class="k">Total request</div>
+      <div class="v" id="total">0</div>
+    </div>
+    <div class="stat">
+      <div class="k">Request per detik</div>
+      <div class="v" id="rps">0</div>
+    </div>
+    <div class="stat">
+      <div class="k">Request gagal</div>
+      <div class="v" id="errors">0</div>
+    </div>
+    <div class="stat">
+      <div class="k">Server hidup</div>
+      <div class="v" id="alive">0<small>dari 3</small></div>
+    </div>
+  </section>
+
+  <div class="main">
+    <div class="stage">
+      <svg id="stage" viewBox="0 0 1180 500" preserveAspectRatio="xMidYMid meet" role="img"
+           aria-label="Alur request dari pengguna melalui pembagi beban ke tiga server">
+        <g stroke="var(--line)" stroke-width="1.5" fill="none">
+          <path d="M212 245 L356 245"/>
+          <path d="M552 245 L700 100"/>
+          <path d="M552 245 L700 260"/>
+          <path d="M552 245 L700 420"/>
+        </g>
+
+        <g>
+          <rect x="24" y="172" width="188" height="146" fill="var(--panel-2)" stroke="var(--line)"/>
+          <rect x="24" y="172" width="4" height="146" fill="var(--line-2)"/>
+          <text x="52" y="210" font-size="19" font-weight="500" fill="var(--text)">Pengguna</text>
+          <text x="52" y="238" font-size="14.5" fill="var(--muted)">Laptop pengunjung</text>
+          <text x="52" y="260" font-size="14.5" fill="var(--muted)">tidak tahu ada berapa</text>
+          <text x="52" y="282" font-size="14.5" fill="var(--muted)">server di belakang</text>
+        </g>
+
+        <g>
+          <rect x="356" y="150" width="196" height="190" fill="var(--panel-2)" stroke="var(--line-2)"/>
+          <rect x="356" y="150" width="4" height="190" fill="var(--accent)"/>
+          <text x="382" y="184" font-size="19" font-weight="500" fill="var(--text)">Pintu masuk</text>
+          <text x="382" y="208" font-size="14.5" fill="var(--muted)">HAProxy</text>
+          <text x="382" y="244" font-size="15" fill="var(--text)">bergiliran ke server</text>
+          <text x="382" y="266" font-size="14.5" fill="var(--muted)">cek tiap 1 detik</text>
+          <text x="382" y="288" font-size="14.5" fill="var(--muted)">gagal, pindah server</text>
+          <text x="382" y="318" font-size="14" font-family="Fira Code, monospace" fill="var(--muted)" id="lb-mem">RAM -</text>
+        </g>
+
+        <g id="n0">
+          <rect class="card" x="700" y="30" width="440" height="140" fill="var(--panel)" stroke="var(--line)"/>
+          <rect class="strip" x="700" y="30" width="4" height="140" fill="var(--line-2)"/>
+          <text x="730" y="58" font-size="18" font-weight="600" fill="var(--text)">Server 1</text>
+          <text class="state" x="1114" y="58" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <text class="count" x="730" y="80" font-size="14" fill="var(--muted)">0 request</text>
+          <text x="730" y="103" font-size="13" fill="var(--muted)">CPU</text>
+          <text class="cpuv" x="1114" y="103" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <rect x="730" y="110" width="384" height="6" fill="var(--track)"/>
+          <rect class="cpubar" x="730" y="110" width="0" height="6" fill="var(--accent)"/>
+          <text x="730" y="132" font-size="13" fill="var(--muted)">RAM</text>
+          <text class="ramv" x="1114" y="132" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <rect x="730" y="139" width="384" height="6" fill="var(--track)"/>
+          <rect class="rambar" x="730" y="139" width="0" height="6" fill="var(--up)"/>
+        </g>
+
+        <g id="n1">
+          <rect class="card" x="700" y="190" width="440" height="140" fill="var(--panel)" stroke="var(--line)"/>
+          <rect class="strip" x="700" y="190" width="4" height="140" fill="var(--line-2)"/>
+          <text x="730" y="218" font-size="18" font-weight="600" fill="var(--text)">Server 2</text>
+          <text class="state" x="1114" y="218" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <text class="count" x="730" y="240" font-size="14" fill="var(--muted)">0 request</text>
+          <text x="730" y="263" font-size="13" fill="var(--muted)">CPU</text>
+          <text class="cpuv" x="1114" y="263" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <rect x="730" y="270" width="384" height="6" fill="var(--track)"/>
+          <rect class="cpubar" x="730" y="270" width="0" height="6" fill="var(--accent)"/>
+          <text x="730" y="292" font-size="13" fill="var(--muted)">RAM</text>
+          <text class="ramv" x="1114" y="292" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <rect x="730" y="299" width="384" height="6" fill="var(--track)"/>
+          <rect class="rambar" x="730" y="299" width="0" height="6" fill="var(--up)"/>
+        </g>
+
+        <g id="n2">
+          <rect class="card" x="700" y="350" width="440" height="140" fill="var(--panel)" stroke="var(--line)"/>
+          <rect class="strip" x="700" y="350" width="4" height="140" fill="var(--line-2)"/>
+          <text x="730" y="378" font-size="18" font-weight="600" fill="var(--text)">Server 3</text>
+          <text class="state" x="1114" y="378" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <text class="count" x="730" y="400" font-size="14" fill="var(--muted)">0 request</text>
+          <text x="730" y="423" font-size="13" fill="var(--muted)">CPU</text>
+          <text class="cpuv" x="1114" y="423" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <rect x="730" y="430" width="384" height="6" fill="var(--track)"/>
+          <rect class="cpubar" x="730" y="430" width="0" height="6" fill="var(--accent)"/>
+          <text x="730" y="452" font-size="13" fill="var(--muted)">RAM</text>
+          <text class="ramv" x="1114" y="452" text-anchor="end" font-size="13" font-family="Fira Code, monospace" fill="var(--muted)">-</text>
+          <rect x="730" y="459" width="384" height="6" fill="var(--track)"/>
+          <rect class="rambar" x="730" y="459" width="0" height="6" fill="var(--up)"/>
+        </g>
+
+        <g id="dots"></g>
+      </svg>
+    </div>
+
+    <aside class="side">
+      <h2>Riwayat kejadian</h2>
+      <ul class="events" id="events" aria-live="polite"></ul>
+      <div class="empty" id="empty">Belum ada perubahan status.</div>
+    </aside>
+  </div>
+
+  <div class="foot">
+    <span class="key"><span class="sw dot"></span>satu titik, satu request</span>
+    <span class="key"><span class="sw up"></span>server hidup</span>
+    <span class="key"><span class="sw down"></span>server mati, trafik dialihkan</span>
+    <span class="key">bar menunjukkan pemakaian dibanding batas yang ditetapkan</span>
+  </div>
+</div>
+
+<script>
+// --- Theme Handling ---
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  try { localStorage.setItem("os_cluster_theme", theme); } catch (e) {}
+  const btn = document.getElementById("theme-btn");
+  if (btn) {
+    btn.textContent = theme === "light" ? "Gelap" : "Terang";
+  }
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem("os_cluster_theme"); } catch (e) {}
+  if (!saved) {
+    saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  setTheme(saved);
+  const btn = document.getElementById("theme-btn");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      setTheme(current === "light" ? "dark" : "light");
+    });
+  }
+}
+initTheme();
+
+const NODES = [0, 1, 2];
+const USER = { x: 212, y: 245 };
+const LB = { x: 552, y: 245 };
+const LINK = [{ x: 700, y: 100 }, { x: 700, y: 260 }, { x: 700, y: 420 }];
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const dotsLayer = document.getElementById("dots");
+const nodes = NODES.map(i => {
+  const g = document.getElementById("n" + i);
+  return {
+    card: g.querySelector(".card"),
+    strip: g.querySelector(".strip"),
+    state: g.querySelector(".state"),
+    count: g.querySelector(".count"),
+    cpubar: g.querySelector(".cpubar"),
+    cpuv: g.querySelector(".cpuv"),
+    rambar: g.querySelector(".rambar"),
+    ramv: g.querySelector(".ramv"),
+    lastHit: 0
+  };
+});
+
+let state = null;
+
+function fmt(n) { return Number(n || 0).toLocaleString("id-ID"); }
+function mb(bytes) {
+  const v = (bytes || 0) / 1048576;
+  return v < 10 ? v.toFixed(1).replace(".", ",") : String(Math.round(v));
+}
+function clock(epoch) {
+  const d = new Date((epoch || 0) * 1000);
+  return [d.getHours(), d.getMinutes(), d.getSeconds()]
+    .map(v => String(v).padStart(2, "0")).join(":");
+}
+function word(status) {
+  if (status === "UP") return "HIDUP";
+  if (status === "DOWN") return "MATI";
+  if (status === "MISSING") return "TIDAK ADA";
+  return "TERTUNDA";
+}
+
+const dots = [];
+function spawnDots(s) {
+  if (reduceMotion) return;
+  const up = s.nodes.map((n, i) => ({ n, i })).filter(o => o.n.status === "UP");
+  if (!up.length || (s.totals.rps || 0) < 0.5) return;
+  const count = Math.max(1, Math.min(5, Math.round(s.totals.rps / 4)));
+  const weights = up.map(o => Math.max(o.n.rps, 1));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const now = performance.now();
+  for (let k = 0; k < count; k++) {
+    let r = Math.random() * sum, pick = up[0].i;
+    for (let j = 0; j < up.length; j++) { r -= weights[j]; if (r <= 0) { pick = up[j].i; break; } }
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    el.setAttribute("r", "4.5");
+    el.setAttribute("fill", "var(--accent)");
+    el.setAttribute("cx", USER.x);
+    el.setAttribute("cy", USER.y);
+    dotsLayer.appendChild(el);
+    dots.push({ el, target: pick, t0: now + k * 110, dur: 1100 });
+  }
+}
+
+function animate(now) {
+  for (let i = dots.length - 1; i >= 0; i--) {
+    const d = dots[i];
+    const p = (now - d.t0) / d.dur;
+    if (p < 0) { d.el.setAttribute("cx", USER.x); d.el.setAttribute("cy", USER.y); continue; }
+    if (p >= 1) {
+      d.el.remove();
+      dots.splice(i, 1);
+      if (nodes[d.target]) nodes[d.target].lastHit = now;
+      continue;
+    }
+    let x, y;
+    if (p < 0.42) {
+      const q = p / 0.42;
+      x = USER.x + (LB.x - USER.x) * q;
+      y = USER.y;
+    } else {
+      const q = (p - 0.42) / 0.58;
+      const t = LINK[d.target];
+      x = LB.x + (t.x - LB.x) * q;
+      y = LB.y + (t.y - LB.y) * q;
+    }
+    d.el.setAttribute("cx", x.toFixed(1));
+    d.el.setAttribute("cy", y.toFixed(1));
+  }
+  nodes.forEach(n => {
+    const hit = now - n.lastHit < 220;
+    n.card.setAttribute("stroke", hit ? "var(--accent)" : "var(--line)");
+  });
+  requestAnimationFrame(animate);
+}
+
+function setLive(mode, text) {
+  const el = document.getElementById("live-state");
+  el.textContent = text;
+  el.className = "state " + mode;
+}
+
+function showAlert(text) {
+  const el = document.getElementById("alert");
+  if (!text) { el.className = "alert"; el.textContent = ""; return; }
+  el.className = "alert show";
+  el.textContent = text;
+}
+
+function render(s) {
+  document.getElementById("total").textContent = fmt(s.totals.requests);
+  document.getElementById("rps").textContent = fmt(Math.round(s.totals.rps));
+  const err = document.getElementById("errors");
+  err.textContent = fmt(s.totals.errors);
+  err.className = "v" + (s.totals.errors > 0 ? " is-bad" : "");
+  const alive = s.nodes.filter(n => n.status === "UP").length;
+  document.getElementById("alive").innerHTML = alive + "<small>dari 3</small>";
+
+  document.getElementById("clock").textContent = clock(s.ts);
+  document.getElementById("lb-mem").textContent =
+    s.lb.status === "UP" ? "RAM " + mb(s.lb.mem) + " MB" : "tidak merespons";
+
+  s.nodes.forEach((n, i) => {
+    const el = nodes[i];
+    const up = n.status === "UP";
+    const dead = n.status === "DOWN";
+    const color = up ? "var(--up)" : dead ? "var(--down)" : "var(--warn)";
+    el.strip.setAttribute("fill", color);
+    el.card.setAttribute("fill", dead ? "var(--card-dead)" : "var(--panel)");
+    el.state.textContent = word(n.status);
+    el.state.setAttribute("fill", color);
+
+    const share = n.share ? " · porsi " + Math.round(n.share) + "%" : "";
+    el.count.textContent = fmt(n.requests) + " request" + (up ? share : ", dialihkan");
+
+    const quota = Math.max(n.cores * 100, 0.1);
+    const cpuPct = Math.min(100, (n.cpu / quota) * 100);
+    el.cpubar.setAttribute("width", (384 * cpuPct / 100).toFixed(1));
+    el.cpuv.textContent = n.cores ? Math.round(n.cpu) + "% dari " + n.cores + " core" : "-";
+
+    const ramPct = n.memLimit ? Math.min(100, (n.mem / n.memLimit) * 100) : 0;
+    el.rambar.setAttribute("width", (384 * ramPct / 100).toFixed(1));
+    el.ramv.textContent = n.memLimit ? mb(n.mem) + " / " + mb(n.memLimit) + " MB" : "-";
+  });
+
+  const list = document.getElementById("events");
+  list.innerHTML = "";
+  const items = s.events.slice(0, 12);
+  document.getElementById("empty").style.display = items.length ? "none" : "block";
+  items.forEach(e => {
+    const li = document.createElement("li");
+    const t = document.createElement("time");
+    t.textContent = e.time;
+    const span = document.createElement("span");
+    span.textContent = e.text;
+    span.className = "ev-" + e.level;
+    li.appendChild(t);
+    li.appendChild(span);
+    list.appendChild(li);
+  });
+
+  if (!reduceMotion) spawnDots(s);
+}
+
+async function tick() {
+  try {
+    const res = await fetch("/api/state", { cache: "no-store" });
+    if (!res.ok) throw new Error("status " + res.status);
+    state = await res.json();
+    const age = Math.floor(Date.now() / 1000 - state.ts);
+    if (age > 5) {
+      setLive("live-late", "tertunda " + age + " detik");
+      showAlert("Data tidak diperbarui selama " + age + " detik. Periksa layanan HAProxy dan dashboard.");
+    } else {
+      setLive("live-on", "langsung");
+      showAlert("");
+    }
+    render(state);
+  } catch (e) {
+    setLive("live-off", "terputus");
+    showAlert("Tidak dapat menghubungi dashboard. Menunggu koneksi pulih.");
+  }
+  setTimeout(tick, 1000);
+}
+
+if (!reduceMotion) requestAnimationFrame(animate);
+tick();
+</script>
+</body>
+</html>

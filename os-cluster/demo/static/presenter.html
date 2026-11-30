@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagirata · Panel Kendali</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Bagirata Kendali</h1>
+      <div class="sub">Kode kelas, simulasi beban tinggi, dan injeksi kegagalan server</div>
+    </div>
+    <div class="live">
+      <div class="live-row">
+        <button id="theme-btn" class="theme-btn" type="button" aria-label="Ganti mode terang/gelap">Terang</button>
+        <div class="state" id="live">menghubungkan</div>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" role="alert"></div>
+
+  <section class="panel">
+    <h2>Simulasi Beban Tinggi (Presenter)</h2>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn primary" id="sim10k" type="button">10.000 Request (Fast)</button>
+      <button class="btn primary" id="sim30s" type="button">Tembak Selama 30 Detik</button>
+      <button class="btn primary" id="sim60s" type="button">Tembak Selama 60 Detik</button>
+      <button class="btn danger" id="simStop" type="button">Hentikan Beban</button>
+    </div>
+    <div class="field-row" style="margin-top:14px;">
+      <div class="field">
+        <label for="customCount">Custom Jumlah</label>
+        <input class="input" id="customCount" type="number" min="1000" max="50000" step="1000" value="5000">
+      </div>
+      <div class="field">
+        <label for="customDur">Atau Durasi (detik)</label>
+        <input class="input" id="customDur" type="number" min="5" max="180" step="5" placeholder="Opsional (misal 45)">
+      </div>
+      <div class="field">
+        <label for="customPace">Laju (req/detik)</label>
+        <input class="input" id="customPace" type="number" min="100" max="1000" step="50" value="500">
+      </div>
+      <div class="field" style="grid-column: 1 / -1;">
+        <button class="btn" id="customRun" type="button" style="width:100%;">Jalankan Simulasi Custom</button>
+      </div>
+    </div>
+    <p class="hint">Khusus presenter: kapasitas hingga 50.000 request atau durasi hingga 180 detik. Layar proyektor akan langsung menampilkan lonjakan grafik dan titik beban.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Kode untuk kelas</h2>
+    <div class="code-display" id="code">------</div>
+    <div class="code-meta" id="codeMeta">memuat</div>
+    <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn" id="regen" type="button">Buat kode baru</button>
+      <button class="btn" id="heal" type="button">Hidupkan semua server</button>
+    </div>
+    <p class="hint">Kode berlaku 10 menit. Kode baru membatalkan kode lama. Tombol kelas hanya perlu kode ini untuk mematikan server.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Server</h2>
+    <div class="ctl-list" id="servers"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Status beban</h2>
+    <div class="kv"><span>Total request</span><span id="total">0</span></div>
+    <div class="kv"><span>Request per detik</span><span id="rps">0</span></div>
+    <div class="kv"><span>Request gagal</span><span id="errors">0</span></div>
+    <div class="kv"><span>Antrean</span><span id="queue">0</span></div>
+    <div class="kv"><span>Job aktif</span><span id="job">-</span></div>
+  </section>
+
+  <section class="panel">
+    <h2>Bagikan ke kelas</h2>
+    <div class="qr">
+      <div class="qr-box" id="qr" role="button" tabindex="0" title="Klik untuk perbesar layar penuh"></div>
+      <div>
+        <div class="qr-text" id="demoUrl">https://demo.go4.my.id</div>
+        <p class="hint">Tampilkan kode QR ini di proyektor. Semua ponsel masuk ke halaman yang sama.</p>
+        <div style="margin-top: 10px;">
+          <button class="btn small primary" id="btnQrModal" type="button">Perbesar QR (Layar Penuh)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Bagirata OS Cluster · Dashboard: dash.go4.my.id</span>
+    <span class="src">kendali.go4.my.id</span>
+  </footer>
+</div>
+
+<div class="qr-modal" id="qrModal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Kode QR Layar Penuh">
+  <div class="qr-modal-backdrop" id="qrModalBackdrop"></div>
+  <div class="qr-modal-content">
+    <div class="qr-modal-card">
+      <div class="qr-modal-title">Pindai untuk Masuk ke Bagirata Demo</div>
+      <div class="qr-modal-box" id="qrModalBox"></div>
+      <div class="qr-modal-url" id="qrModalUrl">https://demo.go4.my.id</div>
+      <div class="qr-modal-sub">Arahkan kamera ponsel ke kode QR ini. Semua pengguna terhubung langsung ke pintu masuk kluster.</div>
+      <div class="qr-modal-actions">
+        <button class="btn primary qr-modal-close" id="qrModalClose" type="button">Tutup [Esc]</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="/static/vendor/qrcode.js"></script>
+<script src="/static/presenter.js"></script>
+</body>
+</html>

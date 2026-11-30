@@ -1,0 +1,9 @@
+=== sebaran dari 300 request ===
+    100 node-13
+    100 node-12
+    100 node-11
+=== stats sesudah (stot per server) ===
+w1,1768,UP
+w2,1767,UP
+w3,1767,UP
+=== done at=2026-11-30T10:25:41+07:00 ===

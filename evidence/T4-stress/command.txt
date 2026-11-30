@@ -1,0 +1,3 @@
+podman exec worker2 cat /sys/fs/cgroup/cpu.max ; memory.max
+podman exec -d worker2 stress-ng --cpu 1 --cpu-load 100 --vm 1 --vm-bytes 64M --vm-keep --timeout 60s
+loop 30x: podman stats --no-stream + cgroup cpu.stat + curl http://127.0.0.1:8080/   (interval 2s)

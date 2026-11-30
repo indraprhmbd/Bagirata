@@ -1,0 +1,1 @@
+ping -c 5 dari lb ke tiap worker; curl stats CSV

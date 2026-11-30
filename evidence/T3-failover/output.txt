@@ -1,0 +1,43 @@
+meta at=2026-11-30T10:25:50+07:00
+=== stats sebelum ===
+w1,1768,UP
+w2,1767,UP
+w3,1767,UP
+pause worker2 at 10:25:54.529
+unpause worker2 at 10:26:01.616
+=== stats sesudah ===
+w1,14785,UP
+w2,5779,UP
+w3,14790,UP
+=== ab summary ===
+
+Concurrency Level:      20
+Time taken for tests:   13.411 seconds
+Complete requests:      30000
+Failed requests:        0
+Keep-Alive requests:    30000
+Total transferred:      6600000 bytes
+HTML transferred:       240000 bytes
+Requests per second:    2236.89 [#/sec] (mean)
+Time per request:       8.941 [ms] (mean)
+Time per request:       0.447 [ms] (mean, across all concurrent requests)
+Transfer rate:          480.58 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.0      0       1
+Processing:     0    8 141.9      4    7098
+Waiting:        0    8 141.9      4    7098
+Total:          0    8 141.9      4    7098
+
+Percentage of the requests served within a certain time (ms)
+  50%      4
+  66%      5
+  75%      5
+  80%      6
+  90%      7
+  95%      8
+  98%     11
+  99%     13
+ 100%   7098 (longest request)
+=== done at=2026-11-30T10:26:12+07:00 ===

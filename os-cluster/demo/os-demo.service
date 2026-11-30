@@ -1,0 +1,22 @@
+[Unit]
+Description=OS Cluster Interactive Demo
+After=network-online.target os-dashboard.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /srv/os-cluster/demo/server.py
+WorkingDirectory=/srv/os-cluster/demo
+Environment=DEMO_PORT=8091
+Environment=KENDALI_PORT=8092
+Environment=DEMO_URL=https://demo.go4.my.id
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+ReadWritePaths=/var/log/os-demo
+
+[Install]
+WantedBy=multi-user.target

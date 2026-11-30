@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagirata · Demo Kluster</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Bagirata Demo</h1>
+      <div class="sub">Kirim beban, amati tiga server membagi tugas secara adil</div>
+    </div>
+    <div class="live">
+      <div class="live-row">
+        <button id="theme-btn" class="theme-btn" type="button" aria-label="Ganti mode terang/gelap">Terang</button>
+        <div class="state" id="live">menghubungkan</div>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" role="alert"></div>
+
+  <section class="stats" aria-label="Ringkasan kluster">
+    <div class="stat"><div class="k">Total request</div><div class="v" id="total">0</div></div>
+    <div class="stat"><div class="k">Request per detik</div><div class="v" id="rps">0</div></div>
+    <div class="stat"><div class="k">Request gagal</div><div class="v" id="errors">0</div></div>
+    <div class="stat"><div class="k">Server hidup</div><div class="v" id="alive">0<small>dari 3</small></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Kirim beban</h2>
+    <div class="field-label-group">
+      <span class="field-title">Jumlah request</span>
+      <span class="field-hint">Maksimal 1.000 per kirim</span>
+    </div>
+    <div class="presets" id="presets">
+      <button class="btn preset" data-count="10" type="button"><b>10</b><span>sekali lihat</span></button>
+      <button class="btn preset" data-count="100" type="button" aria-pressed="true"><b>100</b><span>cukup terasa</span></button>
+      <button class="btn preset" data-count="1000" type="button"><b>1000</b><span>uji kapasitas</span></button>
+    </div>
+
+    <div class="pace-row">
+      <div class="field-label-group">
+        <span class="field-title">Laju request per detik</span>
+        <span class="field-hint">Pilih opsi cepat (pills) atau atur manual</span>
+      </div>
+      <div class="pace-pills" id="pacePills">
+        <button class="btn pill" data-pace="50" type="button" aria-pressed="false">50 /s <small>santai</small></button>
+        <button class="btn pill" data-pace="100" type="button" aria-pressed="false">100 /s <small>sedang</small></button>
+        <button class="btn pill" data-pace="200" type="button" aria-pressed="true">200 /s <small>cepat</small></button>
+        <button class="btn pill" data-pace="400" type="button" aria-pressed="false">400 /s <small>maksimal</small></button>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="count">Jumlah request</label>
+        <input class="input" id="count" type="number" min="1" max="1000" step="1" value="100" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="pace">Laju kustom (req/s)</label>
+        <input class="input" id="pace" type="number" min="50" max="400" step="25" value="200" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn primary" id="send" type="button">Kirim Beban</button>
+      </div>
+    </div>
+
+    <div class="bus-pool-box">
+      <div class="bus-pool-header">
+        <span class="bus-pool-title">Pool Koneksi Bus Bersama</span>
+        <span class="bus-pool-val" id="busPoolVal">0 / 30 slot aktif (0%)</span>
+      </div>
+      <div class="bus-pool-track">
+        <div class="bus-pool-fill" id="busPoolFill"></div>
+      </div>
+      <div class="bus-pool-meta">
+        <span id="busActiveJobs">0 job berjalan bersamaan</span>
+        <span id="busStatus">Kapasitas tersedia (langsung kirim tanpa antre)</span>
+      </div>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-head">
+        <span class="num" id="pCount">0 / 0</span>
+        <span id="pState">menunggu</span>
+        <span class="meta" id="pMeta">p95 - ms</span>
+      </div>
+      <div class="bar" id="pBar"><i id="pFill"></i></div>
+      <div class="progress-note" id="pNote" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Server</h2>
+    <div class="nodes" id="nodes"></div>
+  </section>
+
+  <div class="flow" aria-hidden="true">
+    <svg viewBox="0 0 1000 180">
+      <g stroke="var(--line)" stroke-width="1" fill="none">
+        <path d="M110 90 L330 90"/>
+        <path d="M430 90 L740 40"/>
+        <path d="M430 90 L740 90"/>
+        <path d="M430 90 L740 140"/>
+      </g>
+      <g>
+        <rect x="14" y="60" width="96" height="60" fill="var(--panel-2)" stroke="var(--line)"/>
+        <text x="62" y="88" text-anchor="middle" font-size="16" fill="var(--text)">Kamu</text>
+        <text x="62" y="106" text-anchor="middle" font-size="12" fill="var(--muted)">browser</text>
+      </g>
+      <g>
+        <rect x="330" y="56" width="100" height="68" fill="var(--panel-2)" stroke="var(--line-2)"/>
+        <rect x="330" y="56" width="3" height="68" fill="var(--accent)"/>
+        <text x="348" y="82" font-size="15" fill="var(--text)">Pintu</text>
+        <text x="348" y="100" font-size="12" fill="var(--muted)">masuk</text>
+        <text x="348" y="116" font-size="11" font-family="Fira Code, monospace" fill="var(--muted)">8080</text>
+      </g>
+      <g font-size="14" fill="var(--muted)">
+        <rect x="740" y="18" width="240" height="44" fill="var(--panel)" stroke="var(--line)"/>
+        <text x="756" y="45" fill="var(--text)">Server 1</text>
+        <rect x="740" y="68" width="240" height="44" fill="var(--panel)" stroke="var(--line)"/>
+        <text x="756" y="95" fill="var(--text)">Server 2</text>
+        <rect x="740" y="118" width="240" height="44" fill="var(--panel)" stroke="var(--line)"/>
+        <text x="756" y="145" fill="var(--text)">Server 3</text>
+      </g>
+      <g id="dots"></g>
+    </svg>
+  </div>
+
+  <details class="code-box" id="codeBox">
+    <summary>Punya kode dari presenter? Buka tombol kendali</summary>
+    <div class="code-body">
+      <div class="field">
+        <label for="code">Kode 6 digit</label>
+        <input class="input" id="code" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000">
+      </div>
+      <button class="btn" id="unlock" type="button">Buka</button>
+      <button class="btn" id="lock" type="button" hidden>Kunci lagi</button>
+      <div class="status" id="codeStatus">Hanya presenter yang perlu kode ini.</div>
+    </div>
+  </details>
+
+  <footer class="foot">
+    <span>Sumber angka: HAProxy stats dan cgroup v2 · Bagirata</span>
+    <span class="src">demo.go4.my.id</span>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

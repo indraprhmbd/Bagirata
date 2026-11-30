@@ -1,0 +1,6 @@
+podman run -d --name loadgen alpine ab -n 30000 -c 20 -k http://127.0.0.1:8080/
+poll stats tiap 0.5s
+podman pause worker2   (saat beban jalan)
+sleep 6
+podman unpause worker2
+podman logs loadgen

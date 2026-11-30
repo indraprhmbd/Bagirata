@@ -1,0 +1,39 @@
+meta at=2026-11-30T12:21:55+07:00
+=== limit cgroup worker2 ===
+cpu.max=50000 100000
+memory.max=134217728
+=== stats sebelum ===
+worker1|0.10%|40.96kB / 134.2MB|0.03%
+worker2|0.91%|36.86kB / 134.2MB|0.03%
+worker3|0.09%|36.86kB / 134.2MB|0.03%
+lb|0.15%|7.43MB / 134.2MB|5.54%
+=== cpu.stat sebelum ===
+usage_usec 64421821
+user_usec 60068110
+system_usec 4353710
+core_sched.force_idle_usec 0
+nr_periods 5926
+nr_throttled 1201
+throttled_usec 85088806
+nr_bursts 0
+burst_usec 0
+=== stats sesudah ===
+worker1|0.10%|40.96kB / 134.2MB|0.03%
+worker2|1.32%|36.86kB / 134.2MB|0.03%
+worker3|0.09%|36.86kB / 134.2MB|0.03%
+lb|0.15%|7.434MB / 134.2MB|5.54%
+=== cpu.stat sesudah ===
+usage_usec 94470178
+user_usec 89829494
+system_usec 4640683
+core_sched.force_idle_usec 0
+nr_periods 6535
+nr_throttled 1799
+throttled_usec 99253754
+nr_bursts 0
+burst_usec 0
+=== limit dari podman ===
+cpus=500000000 mem=134217728
+=== ringkasan curl ===
+http=200 30
+=== done at=2026-11-30T12:23:02+07:00 ===

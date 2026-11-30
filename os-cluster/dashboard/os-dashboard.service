@@ -1,0 +1,16 @@
+[Unit]
+Description=OS Cluster Dashboard read-only
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /srv/os-cluster/dashboard/server.py
+WorkingDirectory=/srv/os-cluster/dashboard
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
