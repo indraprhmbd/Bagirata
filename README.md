@@ -142,20 +142,7 @@ Three purpose-built web interfaces are served from the host and exposed publicly
 
 ## Documentation
 
-All architecture decisions, runbooks, and test results are in [`docs/`](docs/):
-
-| File | Description |
-| :--- | :--- |
-| `0001-arsitektur-mini-kluster.md` | Cluster architecture and host constraints |
-| `0002-runbook-eksekusi-vps.md` | Deploy, verify, test, and teardown guide |
-| `0003-rencana-pengujian.md` | Test plan for all four rubric items |
-| `0004-hasil-pengujian.md` | Empirical benchmark results |
-| `0005-dashboard-visual.md` | Dashboard data sources and demo scenarios |
-| `0006-akses-publik-tunnel.md` | Cloudflare Tunnel configuration and security |
-| `0010-client-side-async-engine.md` | ADR: browser-native async load generator |
-| `0011-evaluasi-haproxy-vs-nginx.md` | ADR: HAProxy vs Nginx comparison |
-| `bagirata-presentation-slide.md` | 10-slide classroom presentation guide |
-| `PANDUAN-BELAJAR-PRESENTASI.md` | Study guide and Q&A preparation |
+All architecture decisions, runbooks, and test results are in [`docs/`](docs/). See [`docs/README-docs.md`](docs/README-docs.md) for the full index.
 
 ## Configuration Notes
 
