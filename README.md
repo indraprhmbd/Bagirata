@@ -124,10 +124,10 @@ Three purpose-built web interfaces are served from the host and exposed publicly
 
 | Interface | Purpose |
 | :--- | :--- |
-| `dash.go4.my.id` | Read-only dashboard: SVG request flow animation, live cgroup v2 CPU/RAM metrics |
-| `demo.go4.my.id` | Audience page: pure client-side async load generator with per-device server tally |
-| `kendali.go4.my.id` | Presenter control panel: burst load, failover toggle, fullscreen QR modal (6-digit PIN) |
-| `os.go4.my.id` | HAProxy public endpoint, returns `node-11`, `node-12`, or `node-13` |
+| [dash.go4.my.id](https://dash.go4.my.id) | Read-only dashboard: SVG request flow animation, live cgroup v2 CPU/RAM metrics |
+| [demo.go4.my.id](https://demo.go4.my.id) | Audience page: pure client-side async load generator with per-device server tally |
+| [kendali.go4.my.id](https://kendali.go4.my.id) | Presenter control panel: burst load, failover toggle, fullscreen QR modal (6-digit PIN) |
+| [os.go4.my.id](https://os.go4.my.id) | HAProxy public endpoint, returns `node-11`, `node-12`, or `node-13` |
 
 ## OS Concepts Demonstrated
 
