@@ -2,7 +2,7 @@
 
 - Tanggal: 30 Nov 2026
 - Status: final
-- Host: `vps-ai`, Ubuntu 24.04.5, 2 vCPU, 1935 MB RAM
+- Host: Ubuntu 24.04.5 LTS, 2 vCPU, 1935 MB RAM
 - Stack: rootful podman, network `osnet` 10.89.0.0/24, HAProxy 2.9.15, 3 worker Alpine 3.20
 - Bukti mentah: folder `evidence/` di root repo
 

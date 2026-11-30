@@ -1,3 +1,30 @@
+# ==============================================================================
+# Bagirata - .gitignore
+# ==============================================================================
+
+# Environment & Secret Credentials
+.env
+.env.*
+!.env.example
+*.env
+*.token
+*.secret
+*.key
+*.pem
+*.pub
+*.cert
+*.crt
+id_rsa*
+id_ed25519*
+token
+credentials.json
+cloudflared/
+
+# Logs & Runtime
+*.log
+*.pid
+nohup.out
+
 # Python
 __pycache__/
 *.py[cod]
@@ -5,6 +32,9 @@ __pycache__/
 *.so
 .Python
 env/
+venv/
+.venv/
+ENV/
 build/
 develop-eggs/
 dist/
@@ -21,12 +51,7 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual environments
-.venv
-venv/
-ENV/
-
-# IDE & OS
+# IDE & OS Artifacts
 .vscode/
 .idea/
 *.swp

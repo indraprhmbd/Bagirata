@@ -1,4 +1,4 @@
-meta at=2026-11-30T10:25:16+07:00 host=VM-16-4-ubuntu
+meta at=2026-11-30T10:25:16+07:00 host=ubuntu-server
 === containers ===
 worker1|Up About a minute
 worker2|Up About a minute

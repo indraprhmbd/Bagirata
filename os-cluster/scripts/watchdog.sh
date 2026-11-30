@@ -17,7 +17,7 @@ COLOR_CYAN="\033[36m"
 function print_header() {
     clear 2>/dev/null || true
     echo -e "${COLOR_BOLD}${COLOR_CYAN}==============================================================================${COLOR_RESET}"
-    echo -e "${COLOR_BOLD}${COLOR_CYAN}   BAGIRATA · Live Infrastructure Watchdog & Telemetry Inspector (VPS-AI)    ${COLOR_RESET}"
+    echo -e "${COLOR_BOLD}${COLOR_CYAN}    BAGIRATA · Live Infrastructure Watchdog & Telemetry Inspector (Host)     ${COLOR_RESET}"
     echo -e "${COLOR_BOLD}${COLOR_CYAN}==============================================================================${COLOR_RESET}"
     echo -e "${COLOR_DIM}Waktu Host : $(date '+%Y-%m-%d %H:%M:%S %Z') | Kernel: $(uname -r) | Host: $(hostname)${COLOR_RESET}"
     echo -e "${COLOR_DIM}Load Avg   : $(uptime | awk -F'load average:' '{print $2}') | Memori Host: $(free -h | awk '/Mem:/ {print $3 "/" $2}')${COLOR_RESET}"
@@ -28,7 +28,7 @@ function check_systemd() {
     echo -e "${COLOR_BOLD}[1] Status Layanan Systemd Host${COLOR_RESET}"
     printf "%-26s %-12s %-10s %-12s\n" "Layanan" "Status" "Main PID" "Memory"
     echo -e "${COLOR_DIM}----------------------------------------------------------------------${COLOR_RESET}"
-    for svc in os-dashboard os-demo cloudflared-os warp-svc warp-container-bridge; do
+    for svc in os-dashboard os-demo cloudflared-os; do
         if systemctl is-active --quiet "$svc" 2>/dev/null; then
             status="${COLOR_GREEN}ACTIVE${COLOR_RESET}"
         else

@@ -62,7 +62,7 @@ sudo journalctl -u os-dashboard -n 20 --no-pager
 Akses dari laptop:
 
 ```powershell
-ssh -N -L 18090:127.0.0.1:8090 vps-ai
+ssh -N -L 18090:127.0.0.1:8090 <user>@<vps-host>
 ```
 
 Buka `http://127.0.0.1:18090/`.

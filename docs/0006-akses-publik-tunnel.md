@@ -3,7 +3,7 @@
 - Tanggal: 30 Nov 2026
 - Status: active
 - Domain: `go4.my.id`
-- Host: `vps-ai`
+- Host: Ubuntu VPS Server
 
 ## 1. Keputusan
 
@@ -54,8 +54,7 @@ ke container.
 
 ### 4.1 Stats HAProxy
 
-- Port 8404 sekarang memakai basic auth: user `admin`, password acak 16 karakter yang
-  tercatat di `haproxy/haproxy.cfg` (ganti sebelum laporan final).
+- Port 8404 sekarang memakai basic auth: user `admin`, dengan password yang terkonfigurasi di `haproxy/haproxy.cfg`.
 - Port 8405 adalah frontend stats kedua tanpa auth, hanya di-bind ke `127.0.0.1` dan tidak
   pernah diekspos tunnel. Dipakai dashboard dan skrip uji.
 

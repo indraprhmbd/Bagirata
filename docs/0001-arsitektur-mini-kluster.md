@@ -3,7 +3,7 @@
 - Tanggal: 30 Nov 2026
 - Status: accepted
 - Tema: A (Sistem Mini Kluster), varian ringan
-- Host target: `vps-ai` (alias SSH)
+- Host target: Ubuntu Server (2 vCPU, 2 GB RAM)
 
 ## 1. Konteks
 
@@ -19,7 +19,7 @@ rubrik, risiko). Keputusan: Tema A dengan topologi node berbentuk container.
 
 | Item | Nilai |
 | :--- | :--- |
-| Host | `VM-16-4-ubuntu`, akses `ssh vps-ai` |
+| Host | Ubuntu Server (2 vCPU, 2 GB RAM) |
 | OS | Ubuntu 24.04.5 LTS, kernel 6.8, cgroup v2 |
 | vCPU / RAM | 2 / 1935 MB total, 1114 MB available saat pengukuran |
 | Swap | 5003 MB, terpakai 82 MB |
@@ -27,7 +27,7 @@ rubrik, risiko). Keputusan: Tema A dengan topologi node berbentuk container.
 | Virtualisasi | kvm, tanpa nested virt |
 | Runtime | Podman 4.9.3 (tidak ada Docker, tidak ada podman-compose) |
 | sudo | passwordless |
-| Port terpakai | 22, 20128 (9Router), 40000/40001 (WARP), 53 |
+| Port terpakai | 22 (SSH) |
 | UFW | aktif |
 
 ## 3. Keputusan
@@ -55,7 +55,7 @@ idempoten `scripts/stack.sh` dengan subcommand `up`, `down`, `status`, `reset`.
 
 Semua tool uji dijalankan dari container sekali pakai (`alpine` + `apk add
 apache2-utils`) dengan `--network host`. Host tidak diubah selain penambahan image dan
-container. UFW, SSH, WARP, dan 9Router tidak disentuh.
+container. Firewall dan konfigurasi SSH host tidak disentuh.
 
 ### 3.4 Tanpa port publik
 
@@ -73,7 +73,7 @@ flowchart TB
     subgraph Win["Laptop (Windows)"]
         SSHT["ssh -L 8080 -L 8404"]
     end
-    subgraph Host["vps-ai (Ubuntu 24.04, rootful podman)"]
+    subgraph Host["Ubuntu Server 24.04 (Rootful Podman)"]
         subgraph Net["bridge osnet 10.89.0.0/24"]
             LB["lb: haproxy 2.9-alpine<br/>10.89.0.10<br/>roundrobin, httpchk, retries 3, redispatch"]
             W1["worker1<br/>10.89.0.11<br/>alpine + httpd"]

@@ -1,16 +1,24 @@
 {
-  "name": "project-akhir",
+  "name": "bagirata",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Mini Kluster Load Balancing & Failover Berbasis Linux Kernel Cgroups v2 & HAProxy",
+  "author": "Indra Prahambudi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/indraprhmbd/Bagirata.git"
+  },
+  "keywords": [
+    "operating-system",
+    "load-balancer",
+    "haproxy",
+    "cgroups-v2",
+    "failover",
+    "linux-kernel",
+    "podman",
+    "alpine-linux"
+  ],
   "directories": {
     "doc": "docs"
-  },
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  }
 }

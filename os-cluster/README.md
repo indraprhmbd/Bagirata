@@ -54,7 +54,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now os-dashboard
 ```
 
-Akses: `ssh -N -L 18090:127.0.0.1:8090 vps-ai`, lalu buka `http://127.0.0.1:18090/`.
+Akses: `ssh -N -L 18090:127.0.0.1:8090 <user>@<vps-host>`, lalu buka `http://127.0.0.1:18090/`.
 Penjelasan dan skenario demo ada di `../docs/0005-dashboard-visual.md`.
 
 ## Batasan
